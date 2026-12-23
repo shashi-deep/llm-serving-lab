@@ -1,4 +1,4 @@
-"""A small gateway in front of several OpenAI-compatible model servers.
+"""A gateway in front of several OpenAI-compatible model servers.
 
 uv run python gateway.py --port 8080 --backend http://gpu-1:8000/v1 --backend http://gpu-2:8000/v1
 
@@ -42,17 +42,21 @@ class Breaker:
             return True
         return self.clock() >= self.open_until and not self.probing
 
-    def start(self) -> None:
-        self.probing = self.open_until is not None
+    def start(self) -> bool:
+        """Count a request in. Returns True if it is the test request."""
+        probe = self.open_until is not None
+        self.probing = self.probing or probe
+        return probe
 
-    def finish(self, ok: bool | None) -> None:
+    def finish(self, ok: bool | None, probe: bool) -> None:
         """ok is None when the client left, which says nothing about the backend."""
-        was_probe, self.probing = self.probing, False
+        if probe:  # an older request that ends now must not make room for a second test
+            self.probing = False
         if ok:
             self.failures, self.open_until = 0, None
         elif ok is False:
             self.failures += 1
-            if was_probe or self.failures >= self.limit:
+            if probe or self.failures >= self.limit:
                 self.open_until = self.clock() + self.cool_off
 
 
@@ -119,6 +123,8 @@ class Gateway:
             body = await request.json()
         except ValueError:
             return problem(400, "the request body is not JSON")
+        if not isinstance(body, dict):
+            return problem(400, "the request body is not a JSON object")
         self.budget.earn()
         tried: list[int] = []
         while len(tried) < self.settings.max_attempts:
@@ -129,7 +135,7 @@ class Gateway:
             index = fresh[0]
             tried.append(index)
             breaker, ok = self.breakers[index], None
-            breaker.start()
+            probe = breaker.start()
             try:
                 response, ok = await self.attempt(request, body, index, len(tried))
                 return response
@@ -137,7 +143,7 @@ class Gateway:
                 ok = False
                 log.warning("%s failed: %s", self.backends[index].url, error)
             finally:
-                breaker.finish(ok)
+                breaker.finish(ok, probe)
         response = problem(503, f"no backend could answer ({len(tried)} tried)")
         response.headers["Retry-After"] = str(max(1, round(self.settings.breaker_cool_off)))
         return response
@@ -225,9 +231,15 @@ class Gateway:
 async def events(upstream: aiohttp.ClientResponse) -> AsyncIterator[str]:
     """Whole server-sent events. An event stream that just stops, or reports an error, failed."""
     lines: list[str] = []
-    while raw := await upstream.content.readline():
-        lines.append(raw.decode("utf-8"))
-        if lines[-1].strip():
+    while True:
+        try:
+            line = (await upstream.content.readline()).decode("utf-8")
+        except ValueError:  # not UTF-8, or longer than aiohttp's read buffer allows
+            raise BackendError("the backend sent a line that cannot be read") from None
+        if not line:
+            break
+        lines.append(line)
+        if line.strip():
             continue
         event, lines = "".join(lines), []
         if event.strip():
@@ -242,9 +254,12 @@ async def events(upstream: aiohttp.ClientResponse) -> AsyncIterator[str]:
 def payloads(event: str) -> list[dict]:
     data = [x[5:].strip() for x in event.splitlines() if x.startswith("data:")]
     try:
-        return [json.loads(x) for x in data if x and x != "[DONE]"]
+        found = [json.loads(x) for x in data if x and x != "[DONE]"]
     except ValueError:
         raise BackendError("the backend sent something that is not JSON") from None
+    if not all(isinstance(x, dict) for x in found):
+        raise BackendError("the backend sent something that is not a JSON object")
+    return found
 
 
 def is_done(event: str) -> bool:

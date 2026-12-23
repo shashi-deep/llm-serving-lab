@@ -13,7 +13,7 @@ WORDS = [f"word{i} " for i in range(8)]
 
 
 class FakeBackend:
-    """fault: ok, 503, 400, hang, cut, short, stall, error-event or early-error."""
+    """fault: ok, 503, 400, hang, early-error, cut, short, stall, error-event, bytes or number."""
 
     def __init__(self, fault: str = "ok"):
         self.fault = fault
@@ -61,6 +61,8 @@ class FakeBackend:
             if i == 3 and self.fault == "error-event":
                 await send(response, {"error": {"message": "out of memory"}})
                 return response
+            if i == 3 and self.fault in ("bytes", "number"):
+                await response.write(b"data: \xff\n\n" if self.fault == "bytes" else b"data: 1\n\n")
             await send(response, {"choices": [{"delta": {"content": word}}]})
         await response.write(b"data: [DONE]\n\n")
         return response

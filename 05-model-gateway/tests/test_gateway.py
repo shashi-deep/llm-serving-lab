@@ -49,7 +49,7 @@ def test_a_failure_before_any_text_moves_to_the_next_backend(fault):
     assert requests == [1, 1]
 
 
-@pytest.mark.parametrize("fault", ["cut", "short", "stall", "error-event"])
+@pytest.mark.parametrize("fault", ["cut", "short", "stall", "error-event", "bytes", "number"])
 def test_a_failure_after_the_first_text_is_reported_and_never_retried(fault):
     async def scenario(url, fake, gateway):
         return await ask(url), [f.requests for f in fake], gateway.breakers[0].failures
@@ -70,6 +70,18 @@ def test_a_request_the_client_got_wrong_is_not_retried():
     assert answer["status"] == 400
     assert requests == [1, 0]
     assert failures == 0
+
+
+@pytest.mark.parametrize("body", ["[]", "not json"])
+def test_a_body_that_is_not_a_json_object_gets_a_400(body):
+    async def scenario(url, fake, gateway):
+        async with (
+            aiohttp.ClientSession() as session,
+            session.post(f"{url}/chat/completions", data=body) as response,
+        ):
+            return response.status, fake[0].requests
+
+    assert through_gateway(["ok"], scenario) == (400, 0)
 
 
 def test_requests_without_streaming_also_fall_back():
@@ -103,17 +115,27 @@ def test_breaker_reopens_when_the_test_request_fails():
     now = [0.0]
     breaker = gw.Breaker(limit=2, cool_off=10, clock=lambda: now[0])
     for _ in range(2):
-        breaker.start()
-        breaker.finish(False)
+        breaker.finish(False, breaker.start())
     assert not breaker.allows()
     now[0] = 10
     assert breaker.allows()
-    breaker.start()
-    breaker.finish(False)
+    breaker.finish(False, breaker.start())
     assert not breaker.allows()
     now[0] = 20
-    breaker.start()
-    breaker.finish(None)  # the client left during the test, so nothing was learned
+    breaker.finish(None, breaker.start())  # the client left, so the test said nothing
+    assert breaker.allows()
+
+
+def test_an_older_request_that_ends_does_not_allow_a_second_test_request():
+    now = [0.0]
+    breaker = gw.Breaker(limit=1, cool_off=10, clock=lambda: now[0])
+    older = breaker.start()
+    breaker.finish(False, breaker.start())
+    now[0] = 10
+    test = breaker.start()
+    breaker.finish(None, older)
+    assert not breaker.allows()
+    breaker.finish(True, test)
     assert breaker.allows()
 
 
@@ -123,7 +145,7 @@ def test_the_budget_limits_retries_when_everything_is_down():
             assert (await ask(url))["status"] == 503
         return sum(f.requests for f in fake)
 
-    # The breaker is out of the way here. 100 first tries + 5 in reserve + 100 * 0.2 earned.
+    # The breaker limit is out of reach here. 100 first tries + 5 in reserve + 100 * 0.2 earned.
     total = through_gateway(["503", "503"], scenario, breaker_limit=10**6)
     assert 100 < total <= 125
 
