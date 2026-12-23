@@ -4,13 +4,13 @@ uv run python cachelint.py requests.jsonl --engine vllm
 uv run python cachelint.py requests.jsonl --engine anthropic --min-tokens 1024
 
 The file holds one request body per line, in the order they were sent. Each one is compared with the
-earlier request it has most in common with. Exit status is 1 if anything was found.
+earlier request it has most in common with, and the reuse estimate takes the best of all earlier
+requests. Exit status is 1 if anything was found.
 """
 
 from __future__ import annotations
 
 import argparse
-import copy
 import json
 import os
 import re
@@ -42,6 +42,7 @@ ADVICE = {
     "cache-salt": "use the same cache_salt for requests that may share a cache",
     "no-breakpoint": "add cache_control to the last block that stays the same",
     "breakpoint-on-changing-block": "move cache_control to the last block that stays the same",
+    "breakpoint-too-far": f"add a cache_control at most {LOOKBACK - 1} blocks after the cached one",
 }
 
 
@@ -221,10 +222,17 @@ def breakpoint_finding(before: dict, now: dict, min_tokens: int) -> Finding | No
         return None
     if not any(x.breakpoint for x in b):
         return Finding("no-breakpoint", "request")
-    if not reusable(before, now, "anthropic", 1, min_tokens):
-        marked = next(x for x in reversed(b) if x.breakpoint)
-        return Finding("breakpoint-on-changing-block", marked.label)
-    return None
+    if reusable(before, now, "anthropic", 1, min_tokens):
+        return None
+    last = max(i for i, x in enumerate(b) if x.breakpoint)
+    entries = [
+        i
+        for i in range(same)
+        if a[i].breakpoint and tokens(sum(len(x.text) for x in b[: i + 1])) >= min_tokens
+    ]
+    if entries and last - entries[-1] >= LOOKBACK:
+        return Finding("breakpoint-too-far", b[last].label, f"{last - entries[-1]} blocks later")
+    return Finding("breakpoint-on-changing-block", b[last].label)
 
 
 def sort_keys(value):
@@ -253,7 +261,7 @@ def fixed(request: dict) -> dict:
             return {k: walk(v) for k, v in value.items()}
         return [walk(v) for v in value] if isinstance(value, list) else value
 
-    out = walk(copy.deepcopy(request))
+    out = walk(request)
     out.pop("cache_salt", None)
     tools = [sort_keys(t) for t in out.get("tools") or []]
     out["tools"] = sorted(tools, key=lambda t: (t.get("function") or t).get("name", ""))
@@ -271,24 +279,29 @@ def reusable_after_fixes(before, now, engine, block_size, min_tokens) -> int:
 
 
 def lint(requests: list[dict], engine: str, block_size: int = 64, min_tokens: int = 1024) -> dict:
+    sent = [blocks_of(r, engine) for r in requests]
+    repaired = [blocks_of(fixed(r), engine) for r in requests]
     rows = []
     for n, now in enumerate(requests[1:], start=1):
-        mine = blocks_of(now, engine)
-        before = max(
-            reversed(requests[:n]),  # on a tie, the most recent
-            key=lambda r: (
-                shared_chars(blocks_of(fixed(r), engine), blocks_of(fixed(now), engine)),
-                shared_chars(blocks_of(r, engine), mine),
+        earlier = range(n - 1, -1, -1)  # the most recent first, so that it wins a tie
+        # A request with another salt matters only if no earlier one has the same salt.
+        same_salt = [i for i in earlier if requests[i].get("cache_salt") == now.get("cache_salt")]
+        closest = max(
+            same_salt or earlier,
+            key=lambda i: (
+                shared_chars(repaired[i], repaired[n]),
+                shared_chars(sent[i], sent[n]),
             ),
         )
+        before = requests[closest]
         findings = [explain(before, now, engine)]
         if engine == "anthropic":
             findings.append(breakpoint_finding(before, now, min_tokens))
         rows.append(
             {
                 "request": n + 1,
-                "prompt": tokens(sum(len(b.text) for b in mine)),
-                "now": reusable(before, now, engine, block_size, min_tokens),
+                "prompt": tokens(sum(len(b.text) for b in sent[n])),
+                "now": max(reusable(r, now, engine, block_size, min_tokens) for r in requests[:n]),
                 "fixed": reusable_after_fixes(before, now, engine, block_size, min_tokens),
                 "findings": [f for f in findings if f],
             }

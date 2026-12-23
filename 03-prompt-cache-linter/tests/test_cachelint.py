@@ -72,7 +72,7 @@ def test_the_last_token_is_always_computed_again():
 
 
 def chained_hashes(text, size):
-    """What vLLM does, written the slow way: hash each full block together with its parent."""
+    """The scheme vLLM uses: hash each full block together with the hash of its parent."""
     out, parent = [], b""
     words = [text[i : i + 4] for i in range(0, len(text) - len(text) % 4, 4)]
     for i in range(0, len(words) - size + 1, size):
@@ -116,6 +116,29 @@ def test_cache_salt_blocks_all_reuse():
     assert rules(result) == {"cache-salt"} and result["now_percent"] == 0
 
 
+def test_requests_with_their_own_salt_are_compared_with_each_other():
+    def tenant(salt, question):
+        return chat("x" * 2000, question) | {"cache_salt": salt}
+
+    result = cachelint.lint([tenant("a", "one"), tenant("b", "two"), tenant("a", "three")], "vllm")
+    assert [f.rule for f in result["rows"][0]["findings"]] == ["cache-salt"]
+    assert result["rows"][1]["findings"] == []
+    assert result["rows"][1]["now"] > 400
+
+
+def test_reuse_can_come_from_any_earlier_request():
+    # Request 3 continues request 2, but its first key order matches request 1.
+    def request(order, *turns):
+        schema = {key: "z" * 400 for key in order}
+        tool = {"type": "function", "function": {"name": "n", "parameters": schema}}
+        return chat("s" * 400, *turns) | {"tools": [tool]}
+
+    first, second, third = request("ab", "q"), request("ba", "q", "r"), request("ab", "q", "r", "s")
+    row = cachelint.lint([first, second, third], "vllm")["rows"][1]
+    assert row["now"] == cachelint.reusable(first, third, "vllm", 64, 0)
+    assert row["now"] > cachelint.reusable(second, third, "vllm", 64, 0)
+
+
 def test_a_new_question_on_the_same_prefix_is_not_a_finding():
     assert rules(cachelint.lint([chat("s" * 800, "one"), chat("s" * 800, "two")], "vllm")) == set()
 
@@ -138,6 +161,13 @@ def test_anthropic_looks_back_20_blocks_and_no_further():
     first = anthropic(10, mark=9)
     assert cachelint.reusable(first, anthropic(29, mark=28), "anthropic", 0, 1) > 0
     assert cachelint.reusable(first, anthropic(30, mark=29), "anthropic", 0, 1) == 0
+
+
+def test_a_breakpoint_beyond_the_lookback_is_named():
+    result = cachelint.lint([anthropic(10, mark=9), anthropic(30, mark=29)], "anthropic", 64, 512)
+    assert rules(result) == {"breakpoint-too-far"}
+    result = cachelint.lint([anthropic(10, mark=9), anthropic(29, mark=28)], "anthropic", 64, 512)
+    assert rules(result) == set()
 
 
 def test_anthropic_needs_the_minimum_length_and_a_breakpoint():

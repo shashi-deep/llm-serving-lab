@@ -1,4 +1,4 @@
-"""Run the linter on one invented support agent, sent correctly and then broken in several ways."""
+"""Run the linter on an invented support chat, first correct and then broken in several ways."""
 
 from __future__ import annotations
 
