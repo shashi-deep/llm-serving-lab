@@ -1,0 +1,22 @@
+[project]
+name = "llm-serving-lab"
+version = "0.1.0"
+description = "Six small projects on serving LLMs: load testing, batching, caching, routing and memory"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = ["aiohttp>=3.13,<4"]
+
+[dependency-groups]
+dev = ["pytest>=8", "ruff"]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+addopts = "--import-mode=importlib"
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM"]

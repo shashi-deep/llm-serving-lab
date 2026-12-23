@@ -1,0 +1,9 @@
+{
+  "source": "https://huggingface.co/facebook/opt-13b/blob/e515202d1e7750da62d245fbccb2723b9c1790f5/config.json",
+  "model_type": "opt",
+  "num_hidden_layers": 40,
+  "num_attention_heads": 40,
+  "hidden_size": 5120,
+  "max_position_embeddings": 2048,
+  "torch_dtype": "float16"
+}
