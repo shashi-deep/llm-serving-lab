@@ -3,9 +3,9 @@
 Six small projects about running LLM servers: load, batching, caching, routing and memory. Each one takes
 a single problem, shows it, and shows a fix or a way to measure it.
 
-vLLM itself was not run for any of this, so no result here is a benchmark of it. The projects use calculations, small
-simulators and fake servers, and say so. Where I could, I checked them against something I did not
-write: logs that vLLM users posted, or an open-source simulator.
+No model was served with vLLM for any of this, so no result here is a benchmark of it. The projects use
+calculations, small simulators and fake servers, and say so. Where possible they are checked against
+something from outside this repo: logs that vLLM users posted, or an open-source simulator.
 
 | Project | Problem | Result |
 | --- | --- | --- |
