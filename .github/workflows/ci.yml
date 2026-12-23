@@ -89,7 +89,8 @@ jobs:
           timeout 300 sh -c 'until curl -sf http://127.0.0.1:8082/health; do sleep 2; done' ||
             { docker logs render; exit 1; }
           docker run -d --name sim --network host -e POD_IP=127.0.0.1 "$SIM" --model "$MODEL" \
-            --port 8000 --render-url http://127.0.0.1:8082 --enable-kvcache --block-size 64
+            --port 8000 --render-url http://127.0.0.1:8082 --max-model-len 32768 \
+            --enable-kvcache --block-size 64
           timeout 60 sh -c 'until curl -sf http://127.0.0.1:8000/health; do sleep 1; done' ||
             { docker logs sim; exit 1; }
       - run: uv run python sim_check.py || { docker logs sim | tail -40; exit 1; }
