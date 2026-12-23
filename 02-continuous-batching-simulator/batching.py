@@ -1,6 +1,6 @@
 """Simulate static and continuous batching for an LLM server.
 
-uv run python batching.py demo        a hand-worked case, then a random workload
+uv run python batching.py demo        a three-request case, then a random workload
 uv run python batching.py sweep       how the per-step token budget moves TTFT and ITL
 
 Nothing here runs a model. One step of the engine takes
@@ -86,6 +86,8 @@ def continuous_batching(
     token budget goes to prompts, first come first served, and a long prompt is cut into chunks.
     With budget=None every waiting prompt that has a slot is processed whole.
     """
+    if slots < 1 or (budget is not None and budget < 1):
+        raise ValueError("slots and budget must be at least 1")
     waiting = sorted(requests, key=lambda r: r.arrival)
     running: list[Request] = []
     now, steps = 0.0, []
@@ -163,7 +165,7 @@ def workload(count: int, per_second: float, seed: int) -> list[Request]:
 
 
 def print_timeline(steps: list[Step], requests: list[Request]) -> None:
-    print("  start   end  " + "".join(f"{r.name:<12}" for r in requests))
+    print("  start   end  " + "".join(f"{r.name:<12}" for r in requests).rstrip())
     for s in steps:
         cells = []
         for r in requests:
@@ -179,24 +181,24 @@ COLUMNS = ("tok/s", "ttft p50", "ttft p95", "itl p50", "itl p99", "done p95", "w
 
 def print_row(label: str, stats: dict[str, float]) -> None:
     cells = "".join(f"{stats[c]:>9.0f}{'%' if c == 'wasted' else ' '}" for c in COLUMNS)
-    print(f"{label:<14}{cells}")
+    print(f"{label:<14}{cells}".rstrip())
 
 
-HAND_COSTS = Costs(step=10, prefill_token=1, decode_seq=1)
+SIMPLE_COSTS = Costs(step=10, prefill_token=1, decode_seq=1)
 
 
-def hand_case() -> list[Request]:
+def simple_case() -> list[Request]:
     return [Request("A", 0, 10, 4), Request("B", 0, 10, 1), Request("C", 0, 10, 2)]
 
 
 def cmd_demo() -> None:
     print("Three requests, two slots. Each step: 10 ms + 1 per prompt token + 1 per sequence.")
     for title, engine in (("Static", static_batching), ("Continuous", continuous_batching)):
-        requests = hand_case()
+        requests = simple_case()
         print(f"\n{title} batching")
-        print_timeline(engine(requests, 2, HAND_COSTS), requests)
+        print_timeline(engine(requests, 2, SIMPLE_COSTS), requests)
     print("\n400 random requests, 6 per second, 32 slots. Times in ms.\n")
-    print(" " * 14 + "".join(f"{c:>9} " for c in COLUMNS))
+    print(" " * 14 + "".join(f"{c:>9} " for c in COLUMNS).rstrip())
     for label, engine in (("static", static_batching), ("continuous", continuous_batching)):
         requests = workload(400, 6, seed=1)
         print_row(label, summary(requests, engine(requests, 32, Costs())))
@@ -204,11 +206,11 @@ def cmd_demo() -> None:
 
 def cmd_sweep() -> None:
     print("Continuous batching, the same 400 requests, different token budgets per step.\n")
-    print(f"{'budget':<14}" + "".join(f"{c:>9} " for c in COLUMNS[:-1]))
+    print(f"{'budget':<14}" + "".join(f"{c:>9} " for c in COLUMNS[:-1]).rstrip())
     for budget in (64, 128, 256, 512, 2048, 8192, None):
         requests = workload(400, 6, seed=1)
         stats = summary(requests, continuous_batching(requests, 32, Costs(), budget))
-        cells = "".join(f"{stats[c]:>9.0f} " for c in COLUMNS[:-1])
+        cells = "".join(f"{stats[c]:>9.0f} " for c in COLUMNS[:-1]).rstrip()
         print(f"{budget or 'no limit':<14}{cells}")
 
 

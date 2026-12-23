@@ -51,7 +51,7 @@ def test_the_detail_check_removes_wrong_hits_but_also_some_right_ones(lookups):
     assert 0 < before.right - after.right <= 12
 
 
-def test_score_counts_by_hand():
+def test_score_counts_each_kind_of_lookup():
     cached = [semcache.Question(f"q{i}", i, "cached") for i in (1, 2)]
 
     def lookup(kind, group, match, similarity):

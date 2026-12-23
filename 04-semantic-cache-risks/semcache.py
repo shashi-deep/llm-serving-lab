@@ -1,4 +1,4 @@
-"""A small semantic cache, and a count of how often it returns the wrong answer."""
+"""A semantic cache, and a count of how often it returns the wrong answer."""
 
 from __future__ import annotations
 

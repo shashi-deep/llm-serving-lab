@@ -36,7 +36,7 @@ def go(server_options, **load_options):
     return asyncio.run(main())
 
 
-def test_metrics_on_numbers_worked_out_by_hand():
+def test_metrics_of_one_known_request():
     # due at 10.0, sent at 10.3, tokens at 10.5, 10.6 and 10.9
     r = result(10.0, 10.3, [10.5, 10.6, 10.9])
     assert r.ttft == pytest.approx(0.5)
@@ -106,7 +106,14 @@ def test_a_stream_cut_in_the_middle_is_a_failure():
     assert loadtest.report(results, 500, 50)["goodput_per_second"] == 0
 
 
-def test_recorded_streams_from_a_real_server_are_read_correctly():
+@pytest.mark.parametrize("load", [["--rate", "0"], ["--concurrency", "0"]])
+def test_a_load_of_zero_is_refused(load, capsys):
+    with pytest.raises(SystemExit):
+        loadtest.main(["--url", "http://127.0.0.1:1/v1", "--model", "m", *load])
+    assert "must be above 0" in capsys.readouterr().err
+
+
+def test_recorded_streams_from_lm_studio_are_read_correctly():
     streams = json.loads((ROOT / "results" / "local-model-streams.json").read_text("utf-8"))
     for stream in streams:
         r = Result(scheduled=0)

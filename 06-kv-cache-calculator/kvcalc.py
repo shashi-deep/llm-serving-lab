@@ -47,6 +47,11 @@ def load(path: Path | str) -> dict:
 
 
 def layout(config: dict, *, full_attention: bool = False) -> KVLayout:
+    missing = [k for k in ("num_hidden_layers", "num_attention_heads") if k not in config]
+    if missing:
+        raise Unsupported(f"the config has no {' or '.join(missing)}")
+    if any(key.startswith(("mamba_", "ssm_")) for key in config):
+        raise Unsupported("Mamba layers do not keep a plain KV cache")
     layers, heads = config["num_hidden_layers"], config["num_attention_heads"]
     if config.get("kv_lora_rank"):  # multi-head latent attention, as in DeepSeek-V2 and V3
         return KVLayout(layers, 1, config["kv_lora_rank"] + config["qk_rope_head_dim"], vectors=1)

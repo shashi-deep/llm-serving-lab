@@ -33,8 +33,9 @@ def main() -> None:
             cells.append(f"{s.right:>5}{s.wrong:>7}{s.wrong_share:>11.0%}")
         print(f"{threshold:<9.2f}{cells[0]}{'':>7}{cells[1]}")
 
-    s = semcache.score(lookups, 0.80)
-    hit, fooled = s.hit_rate, s.wrong / 80
+    look_alikes = [x for x in lookups if x.question.kind not in ("same", "unrelated")]
+    fooled = semcache.score(look_alikes, 0.80).wrong / len(look_alikes)
+    hit = semcache.score(lookups, 0.80).hit_rate
     share = 0.05 * fooled / (0.05 * fooled + 0.50 * hit)
     print("\nReal traffic has fewer look-alikes. If they were 5% of questions and paraphrases 50%,")
     print(f"a threshold of 0.80 would still make {share:.0%} of cache hits wrong.")

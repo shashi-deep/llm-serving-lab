@@ -215,7 +215,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--model", required=True)
     parser.add_argument("--prompt", default="Explain what a load balancer does.")
     parser.add_argument("--max-tokens", type=int, default=64)
-    parser.add_argument("--extra-body", type=json.loads, default={}, help="JSON merged into it")
+    parser.add_argument(
+        "--extra-body", type=json.loads, default={}, help="JSON merged into the request"
+    )
     parser.add_argument("--requests", type=int, default=20)
     load = parser.add_mutually_exclusive_group(required=True)
     load.add_argument("--rate", type=float, help="open loop: average requests per second")
@@ -228,6 +230,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--json", type=Path, help="also write the report here")
     parser.add_argument("--record", type=Path, help="write the raw streams here")
     args = parser.parse_args(argv)
+    if args.requests < 1 or (args.rate or args.concurrency or 0) <= 0:
+        parser.error("--requests, --rate and --concurrency must be above 0")
     body = {
         "model": args.model,
         "messages": [{"role": "user", "content": args.prompt}],

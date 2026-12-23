@@ -79,6 +79,16 @@ def test_other_hybrid_layers_are_always_refused():
         kvcalc.layout(hybrid, full_attention=True)
 
 
+def test_mamba_configs_are_refused():
+    # Jamba marks its Mamba layers with mamba_ fields and has no layer_types.
+    jamba = config("qwen3-8b") | {"mamba_d_state": 16, "attn_layer_period": 8}
+    with pytest.raises(kvcalc.Unsupported, match="Mamba layers"):
+        kvcalc.layout(jamba, full_attention=True)
+    # Pure Mamba models have no attention heads at all.
+    with pytest.raises(kvcalc.Unsupported, match="no num_attention_heads"):
+        kvcalc.layout({"num_hidden_layers": 24, "hidden_size": 768, "state_size": 16})
+
+
 def test_a_request_takes_whole_blocks():
     # 10 blocks of 64 tokens; a 65-token request needs two of them
     assert kvcalc.capacity(640, per_token=1, max_len=65, block=64) == (640, 5.0)

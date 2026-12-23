@@ -14,29 +14,29 @@ def emitted(requests):
     return {r.name: r.emitted for r in requests}
 
 
-# The three cases below were worked out by hand first. The costs are 10 ms per step, 1 ms per
-# prompt token and 1 ms per decoding sequence. A, B and C have 10-token prompts and produce
-# 4, 1 and 2 tokens. There are two slots.
+# The expected times below follow from the cost formula, as the comments show. The costs are 10 ms
+# per step, 1 ms per prompt token and 1 ms per decoding sequence. A, B and C have 10-token prompts
+# and produce 4, 1 and 2 tokens. There are two slots.
 
 
-def test_hand_worked_static():
-    requests = b.hand_case()
-    b.static_batching(requests, 2, b.HAND_COSTS)
+def test_known_times_static():
+    requests = b.simple_case()
+    b.static_batching(requests, 2, b.SIMPLE_COSTS)
     # prompt A+B 10+20=30, then three steps of 10+2 because B stays as padding,
     # then prompt C 10+10=20 and one step of 10+1
     assert emitted(requests) == {"A": [30, 42, 54, 66], "B": [30], "C": [86, 97]}
 
 
-def test_hand_worked_continuous():
-    requests = b.hand_case()
-    b.continuous_batching(requests, 2, b.HAND_COSTS)
+def test_known_times_continuous():
+    requests = b.simple_case()
+    b.continuous_batching(requests, 2, b.SIMPLE_COSTS)
     # prompt A+B 30, then A's token and C's prompt together 10+1+10=21, then 10+2, then 10+1
     assert emitted(requests) == {"A": [30, 51, 63, 74], "B": [30], "C": [51, 63]}
 
 
-def test_hand_worked_continuous_with_a_budget_of_6_tokens():
-    requests = b.hand_case()
-    b.continuous_batching(requests, 2, b.HAND_COSTS, budget=6)
+def test_known_times_continuous_with_a_budget_of_6_tokens():
+    requests = b.simple_case()
+    b.continuous_batching(requests, 2, b.SIMPLE_COSTS, budget=6)
     # A6 | A4 B2 | a B5 | a B3 | a C5 | C5 | c    (capitals: prompt tokens, a and c: one token)
     # 16 |  16   |  16  |  14  |  16  | 15 | 11
     assert emitted(requests) == {"A": [32, 48, 62, 78], "B": [62], "C": [93, 104]}
@@ -48,6 +48,12 @@ def test_one_request_alone_follows_the_formula():
         engine([request], 4, b.Costs(step=5, prefill_token=0.1, decode_seq=0.2))
         assert request.emitted[0] == pytest.approx(7 + 5 + 100 * 0.1)
         assert request.emitted[-1] == pytest.approx(request.emitted[0] + 4 * 5.2)
+
+
+@pytest.mark.parametrize("limits", [{"slots": 0}, {"slots": 2, "budget": 0}])
+def test_limits_that_allow_no_work_are_refused(limits):
+    with pytest.raises(ValueError, match="at least 1"):
+        b.continuous_batching(b.simple_case(), costs=b.SIMPLE_COSTS, **limits)
 
 
 @pytest.mark.parametrize("budget", [None, 64, 512])
