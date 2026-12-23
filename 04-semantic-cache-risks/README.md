@@ -60,7 +60,7 @@ threshold  right  wrong  wrong/hits      right  wrong  wrong/hits
 The defaults I found are inside this range: 0.8 in GPTCache, and a distance of 0.1 in RedisVL, which
 is a similarity of 0.9. Their embedding models differ, so these rows are not a test of either one.
 
-Half of my look-up questions are traps, which real traffic is not. The demo also does the sum for a
+Nearly half of my new questions are traps, which real traffic is not. The demo also does the sum for a
 milder mix: with 5% look-alikes and 50% paraphrases, a threshold of 0.80 would make 10% of hits wrong.
 
 ## The detail check
