@@ -1,11 +1,12 @@
 # KV cache calculator
 
-An LLM server can only run as many requests at once as its KV cache can hold. Two common shortcuts
-get that number wrong by 2x to 8x: ignoring grouped-query attention, and computing `head_dim` as
-`hidden_size / num_attention_heads` when the config sets it to something else.
+Computes how many requests fit in a server's KV cache from a model's `config.json`. An LLM server can only
+run as many requests at once as that cache can hold. Two common shortcuts get the number wrong by 2x to 8x:
+ignoring grouped-query attention, and computing `head_dim` as `hidden_size / num_attention_heads` when the
+config sets it to something else.
 
-This reads a model's `config.json` and works out the bytes per token, the tokens that fit, and how
-many requests of a given length fit at the same time. No GPU is needed.
+The output is the bytes per token, the tokens that fit, and the number of requests of a given length that fit
+at the same time. No GPU is needed.
 
 ## Run it
 
@@ -15,7 +16,9 @@ uv run python kvcalc.py calc configs/qwen3-32b.json --tp 2 --kv-gib 18.62 --max-
 uv run pytest
 ```
 
-The demo first shows the two mistakes:
+## Results
+
+The first part of the demo shows the two mistakes:
 
 ```
 KiB of KV cache per token, 16-bit, one GPU
@@ -29,12 +32,14 @@ qwen3-30b-a3b               768 (8.0x)        48 (0.5x)           96
 phi-4                       800 (4.0x)       200 (1.0x)          200
 ```
 
-The first mistake wastes memory. The second says up to twice as many requests will fit as really do.
+Ignoring grouped-query attention wastes memory. Ignoring `head_dim` promises up to twice as many requests as
+really fit.
 
-## Checked against real servers
+## Checked against public startup logs
 
-I did not run vLLM for this. Instead I used startup logs that vLLM users pasted into public
-GitHub issues. Each log shows the memory given to the KV cache and the token count vLLM got from it.
+No vLLM server was run for this. The second part of the demo uses startup logs that vLLM users posted in
+public GitHub issues. Each log shows the memory given to the KV cache and the token count vLLM got from it.
+These are 5 of the 28 rows:
 
 ```
 issue  config                   tp pp kv    KV GiB   vLLM logged    predicted  match
@@ -47,16 +52,16 @@ issue  config                   tp pp kv    KV GiB   vLLM logged    predicted  m
 28 of 28 logs match, within the log's 0.01 GiB rounding
 ```
 
-These are 5 of the 28 rows, and `kvcalc.py verify` prints them all. I left out vision models,
-speculative decoding, cache formats other than 16-bit and FP8, and logs where I could not tell which
-model or settings produced the numbers. The list is in [vllm_logs.json](vllm_logs.json).
+`kvcalc.py verify` prints all of them, and the list is in [vllm_logs.json](vllm_logs.json). It leaves out vision
+models, speculative decoding, cache formats other than 16-bit and FP8, and logs that do not make clear which
+model or settings produced the numbers.
 
-Two published figures are also in the tests:
+The tests also compare with two published figures:
 
 - The PagedAttention paper says 800 KB per token for OPT-13B. The calculator gives 819,200 bytes.
 - Hugging Face's Llama 3.1 post lists 15.62 GB for 8B and 39.06 GB for 70B at 128k tokens. Both
   match. Its 405B figure, 123.05 GB, is exactly twice what the calculator gives. One public copy of
-  that config says 16 KV heads and the others I checked say 8, which would explain the factor of two.
+  that config says 16 KV heads and the other copies checked say 8, which would explain the factor of two.
 
 ## How it works
 
@@ -70,11 +75,11 @@ Two published figures are also in the tests:
 
 ## Limits
 
-- You supply the memory left for the KV cache. The tool does not guess weights or overhead.
+- The memory left for the KV cache is an input. The tool does not guess weights or overhead.
 - Models with sliding-window layers (Gemma 3, gpt-oss) are refused, or given an upper bound with
-  `--full-attention`. Mamba and linear-attention hybrids are always refused.
-- The latent attention rule was checked against vLLM's source only. I found no usable log for it.
-- `N requests` means N requests at full length. Real requests are shorter, so more will fit.
+  `--full-attention`. Configs with Mamba fields or linear-attention layers are always refused.
+- The latent attention rule was checked against vLLM's source only. No usable log was found for it.
+- `N requests` means N requests at full length. Most requests are shorter, so more will fit.
 
 ## Sources
 
@@ -87,4 +92,4 @@ Two published figures are also in the tests:
 - [Llama 3.1 on Hugging Face](https://huggingface.co/blog/llama31), KV cache table. The 405B config
   with 16 KV heads is [this copy](https://huggingface.co/hugging-quants/Meta-Llama-3.1-405B-Instruct-AWQ-INT4/blob/main/config.json).
 - Each file in `configs/` keeps only the fields used here and links to the full original. Meta's and
-  Google's repos are gated, so those come from public copies.
+  Google's repositories are gated, so those come from public copies.
