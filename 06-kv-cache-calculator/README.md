@@ -33,7 +33,7 @@ The first mistake wastes memory. The second says up to twice as many requests wi
 
 ## Checked against real servers
 
-I cannot run vLLM on my own machine. Instead I used startup logs that vLLM users pasted into public
+I did not run vLLM for this. Instead I used startup logs that vLLM users pasted into public
 GitHub issues. Each log shows the memory given to the KV cache and the token count vLLM got from it.
 
 ```

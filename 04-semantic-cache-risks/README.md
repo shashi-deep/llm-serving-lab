@@ -14,8 +14,7 @@ uv run python demo.py
 uv run pytest
 ```
 
-No model is needed. The embeddings are in the repo. They come from `nomic-embed-text-v1.5`, run
-locally in LM Studio.
+No model is needed. The embeddings are in the repo. They come from `nomic-embed-text-v1.5`, run locally.
 
 ## The question set
 
@@ -54,7 +53,6 @@ threshold  right  wrong  wrong/hits      right  wrong  wrong/hits
 0.85        42     71        63%          33     35        51%
 0.90        20     47        70%          17     23        57%
 0.95         4     22        85%           3     12        80%
-0.98         0      5       100%           0      4       100%
 ```
 
 The defaults I found are inside this range: 0.8 in GPTCache, and a distance of 0.1 in RedisVL, which
@@ -80,7 +78,6 @@ another question's answer. Keep a semantic cache for topics where a near miss do
 - I wrote the questions, the look-alikes and the check. The look-alikes change few words and the
   paraphrases change many, which is the hard case for embeddings.
 - One small embedding model. A model trained to spot paraphrases may separate the two groups better.
-- 180 questions are enough to show the effect, not to give precise rates.
 - The check is English only, and its word list was written with this question set in view.
 
 ## Sources

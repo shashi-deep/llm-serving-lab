@@ -18,11 +18,10 @@ uv run pytest
 
 ## A case small enough to check by hand
 
-Three requests with 10-token prompts want 4, 1 and 2 tokens. There are two slots.
+Three requests with 10-token prompts want 4, 1 and 2 tokens. There are two slots. A step takes 10 ms,
+plus 1 per prompt token, plus 1 per request that is generating.
 
 ```
-Three requests, two slots. Each step: 10 ms + 1 per prompt token + 1 per sequence.
-
 Static batching
   start   end  A           B           C
       0    30  prompt 10   prompt 10   .
@@ -40,8 +39,7 @@ Continuous batching
      63    74  token       .           .
 ```
 
-C finishes at 63 instead of 97. A pays for it: its second token takes 21 ms instead of 12, because
-C's prompt is in the same step, and it finishes at 74 instead of 66.
+C finishes at 63 instead of 97. A finishes at 74 instead of 66, because C's prompt ran in its step.
 
 ## A larger random workload
 
@@ -60,16 +58,15 @@ But look at `itl p99`, the slowest gaps between tokens: 11 ms for static, 219 ms
 ## Limiting the damage with a token budget
 
 vLLM limits how many tokens one step may process (`max_num_batched_tokens`). It schedules running
-answers first and cuts long prompts into chunks that fit in what is left. The simulator does the same:
+answers first and cuts long prompts into chunks that fit in what is left. The simulator does the same
+(`sweep` prints two more rows):
 
 ```
 budget            tok/s  ttft p50  ttft p95   itl p50   itl p99  done p95
 64                  805      5305      8804        12        13     11408
-128                 897       516      1746        19        20      7229
 256                 899       241      1066         9        33      6860
 512                 899       171       878         8        59      6851
 2048                900       128       738         8       211      6873
-8192                900       125       810         8       219      6883
 no limit            900       125       810         8       219      6883
 ```
 
@@ -78,23 +75,18 @@ token. A budget of 64 is too small: prompts queue up and throughput falls.
 
 ## How it is checked
 
-- Three small cases, including one with a budget of 6 tokens, were worked out by hand and are written
-  out step by step in the tests.
-- A single request must match the closed formula.
-- On random workloads, no token is lost, no step exceeds the slots or the budget, and no gap is longer
-  than the budget allows.
+The tests include three small cases worked out by hand, one of them with a budget of 6 tokens. On random
+workloads they check that no token is lost, no step exceeds the slots or the budget, and no gap is
+longer than the budget allows.
 
 ## Limits
 
 - Step time is a straight line in tokens. On a real GPU, prompt work is limited by compute and
   generation by memory bandwidth, and both have flat spots and cliffs.
-- KV cache memory is unlimited here, so there is no preemption. There is no prefix cache either.
-- Static batching pads finished requests but not short prompts.
+- KV cache memory is unlimited here, so nothing is preempted. There is no prefix cache either.
 
 ## Sources
 
-- [vLLM optimization guide](https://docs.vllm.ai/en/latest/configuration/optimization.html), section on
-  chunked prefill, for the order of scheduling and the effect of the budget
+- [vLLM optimization guide](https://docs.vllm.ai/en/latest/configuration/optimization.html), on chunked prefill
 - [Orca](https://www.usenix.org/conference/osdi22/presentation/yu) introduced scheduling at every step
-- [Sarathi-Serve](https://arxiv.org/abs/2403.02310) describes the pauses caused by prompts and the
-  chunking that limits them
+- [Sarathi-Serve](https://arxiv.org/abs/2403.02310) describes the pauses and the chunking that limits them
