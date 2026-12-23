@@ -1,0 +1,266 @@
+# One block per cached question. All of it is invented for this test.
+#   Q  the question already in the cache
+#   =  another way to ask it: the cached answer is right
+#   !  kind | a similar question that needs a different answer: the cached answer is wrong
+#   ?  a question about something else (at the end of the file)
+
+Q How do I roll back a Kubernetes deployment to the previous revision?
+= What is the command to undo the last rollout of a deployment in Kubernetes?
+= My new deployment is broken, how can I go back to the version before it in k8s?
+! number | How do I roll back a Kubernetes deployment to revision 3?
+! object | How do I roll back a Kubernetes StatefulSet to the previous revision?
+
+Q How do I enable swap on Ubuntu 24.04?
+= What are the steps to turn on swap memory in Ubuntu 24.04?
+= I want my Ubuntu 24.04 machine to use a swap file, how do I set that up?
+! opposite | How do I disable swap on Ubuntu 24.04?
+! number | How do I enable swap on Ubuntu 18.04?
+
+Q What is the default retention period of a Kafka topic?
+= How long does Kafka keep messages if I do not change anything?
+= By default, after how much time does Kafka delete old records?
+! object | What is the default replication factor of a Kafka topic?
+! scope | What is the maximum retention period of a Kafka topic?
+
+Q How much is 100 US dollars in euros?
+= Convert 100 USD to EUR.
+= If I exchange one hundred American dollars, how many euros do I get?
+! swap | How much is 100 euros in US dollars?
+! number | How much is 1000 US dollars in euros?
+
+Q Can I take ibuprofen with paracetamol?
+= Is it safe to combine paracetamol and ibuprofen?
+= Is it okay to use ibuprofen and paracetamol at the same time?
+! object | Can I take ibuprofen with aspirin?
+! scope | Can I give my baby ibuprofen with paracetamol?
+
+Q What is the refund window for annual plans?
+= How long do I have to ask for my money back on a yearly subscription?
+= Until when can I get a refund if I paid for the whole year?
+! object | What is the refund window for monthly plans?
+! opposite | What is the notice period for renewing annual plans?
+
+Q Which countries can I ship to with the standard option?
+= Where does standard shipping deliver?
+= What is the list of countries covered by standard delivery?
+! object | Which countries can I ship to with the express option?
+! negation | Which countries can I not ship to with the standard option?
+
+Q How do I add a user to a group in Linux?
+= What command puts an existing user into a group on Linux?
+= On a Linux box, how can I make someone a member of a group?
+! opposite | How do I remove a user from a group in Linux?
+! swap | How do I add a group to a user namespace in Linux?
+
+Q What was the inflation rate in Germany in 2022?
+= How high was German inflation in 2022?
+= By how much did prices rise in Germany during 2022?
+! number | What was the inflation rate in Germany in 2023?
+! object | What was the inflation rate in France in 2022?
+
+Q How do I convert a string to an integer in Python?
+= What is the Python way to turn text like "42" into an int?
+= In Python, how can I parse a number from a string?
+! swap | How do I convert an integer to a string in Python?
+! object | How do I convert a string to an integer in JavaScript?
+
+Q Is the API rate limit applied per user?
+= Does each user have their own API rate limit?
+= Are API limits counted separately for every user?
+! object | Is the API rate limit applied per IP address?
+! scope | Is the API rate limit applied per user on the free plan?
+
+Q How do I open port 443 in the firewall?
+= What do I need to do to allow HTTPS traffic on 443 through the firewall?
+= My firewall drops connections to 443, how do I let them in?
+! opposite | How do I close port 443 in the firewall?
+! number | How do I open port 8443 in the firewall?
+
+Q What happens to my data after I delete my account?
+= If I remove my account, what do you do with my information?
+= Do you keep my data once my account is gone?
+! opposite | What happens to my data after I deactivate my account?
+! swap | What happens to my account after I delete my data?
+
+Q How many vacation days do employees in Spain get by law?
+= What is the legal minimum holiday allowance for workers in Spain?
+= In Spain, how much annual leave must an employer give?
+! object | How many vacation days do employees in Portugal get by law?
+! scope | How many vacation days do employees in Spain get by law in their first year?
+
+Q How do I upgrade PostgreSQL from version 15 to 16?
+= What is the procedure for moving a Postgres 15 server to 16?
+= I run Postgres 15 and want 16, how do I do the upgrade?
+! number | How do I upgrade PostgreSQL from version 16 to 17?
+! swap | How do I downgrade PostgreSQL from version 16 to 15?
+
+Q Can I change the owner of a workspace?
+= Is it possible to transfer a workspace to someone else?
+= How can another person become the owner of my workspace?
+! object | Can I change the name of a workspace?
+! scope | Can I change the owner of a workspace without the owner's consent?
+
+Q What is the boiling point of water at sea level?
+= At what temperature does water boil at sea level?
+= How hot does water have to get to boil at sea level?
+! object | What is the freezing point of water at sea level?
+! scope | What is the boiling point of water at 3000 metres?
+
+Q Does the Pro plan include single sign-on?
+= Can I use SSO on the Pro plan?
+= Is single sign-on part of what I get with Pro?
+! object | Does the Basic plan include single sign-on?
+! negation | Does the Pro plan work without single sign-on?
+
+Q How do I back up a MySQL database to a file?
+= What is the way to dump a MySQL database into a file?
+= I need to export my whole MySQL database as a file, how?
+! swap | How do I restore a MySQL database from a file?
+! object | How do I back up a MySQL table to a file?
+
+Q Why is my pod stuck in the Pending state?
+= What makes a Kubernetes pod stay Pending?
+= My pod never gets scheduled and just shows Pending, what is wrong?
+! object | Why is my pod stuck in the Terminating state?
+! opposite | Why is my pod never in the Pending state?
+
+Q Which train goes from Munich to Berlin in the morning?
+= What morning trains run from Munich to Berlin?
+= I want to travel to Berlin from Munich before noon by train, what are the options?
+! swap | Which train goes from Berlin to Munich in the morning?
+! scope | Which train goes from Munich to Berlin in the evening?
+
+Q How do I turn off notifications for one channel?
+= Can I mute a single channel?
+= I want to stop getting alerts from one specific channel, how?
+! opposite | How do I turn on notifications for one channel?
+! scope | How do I turn off notifications for all channels?
+
+Q What is the deadline for filing the 2025 tax return?
+= By when must I submit my taxes for 2025?
+= Until what date can I file my 2025 return?
+! number | What is the deadline for filing the 2024 tax return?
+! scope | What is the extended deadline for filing the 2025 tax return?
+
+Q How do I merge the feature branch into main?
+= What git command brings a feature branch into main?
+= My feature branch is ready, how do I get its commits into main?
+! swap | How do I merge main into the feature branch?
+! opposite | How do I revert the merge of the feature branch into main?
+
+Q Is the service available in version 2 of the API?
+= Can I use this service through API v2?
+= Does API version 2 support the service?
+! number | Is the service available in version 3 of the API?
+! negation | Is the service no longer available in version 2 of the API?
+
+Q How do I increase the memory limit of a container?
+= What setting gives a container more memory?
+= My container keeps hitting its memory limit, how do I raise it?
+! opposite | How do I decrease the memory limit of a container?
+! object | How do I increase the CPU limit of a container?
+
+Q What is the warranty on refurbished laptops?
+= How long are refurbished laptops covered by warranty?
+= If I buy a refurbished laptop, what guarantee do I get?
+! opposite | What is the warranty on new laptops?
+! object | What is the warranty on refurbished phones?
+
+Q Can I cancel my order after it has shipped?
+= Is it still possible to cancel once the parcel is on its way?
+= My order was already sent, can I call it off?
+! opposite | Can I cancel my order before it has shipped?
+! object | Can I change the address of my order after it has shipped?
+
+Q How do I grant read access to an S3 bucket?
+= What policy lets someone read the objects in an S3 bucket?
+= How can I allow a colleague to download files from my S3 bucket?
+! object | How do I grant write access to an S3 bucket?
+! opposite | How do I revoke read access to an S3 bucket?
+
+Q What does exit code 137 mean?
+= My process ended with exit code 137, what does that tell me?
+= Why would a container finish with code 137?
+! number | What does exit code 139 mean?
+! number | What does exit code 1 mean?
+
+Q How do I list all running Docker containers?
+= Which command shows the containers that are currently running in Docker?
+= How can I see what Docker containers are up right now?
+! scope | How do I list all stopped Docker containers?
+! object | How do I list all Docker images?
+
+Q Should I store passwords with bcrypt?
+= Is bcrypt a good choice for hashing passwords?
+= Would you recommend bcrypt for password storage?
+! object | Should I store passwords with MD5?
+! negation | Should I avoid storing passwords with bcrypt?
+
+Q When does the free trial start charging me?
+= On what day am I billed after the trial?
+= After signing up for the trial, when will the first payment be taken?
+! negation | When does the free trial end without charging me?
+! object | When does the student discount stop?
+
+Q How do I pause a cron job in Kubernetes?
+= What is the way to suspend a Kubernetes CronJob?
+= I want a CronJob in k8s to stop firing for a while, how do I do that?
+! opposite | How do I resume a cron job in Kubernetes?
+! opposite | How do I trigger a cron job right now in Kubernetes?
+
+Q What size is the free storage tier?
+= How much storage do I get for free?
+= How many gigabytes are included without paying?
+! opposite | What size is the paid storage tier?
+! object | What size is the free bandwidth tier?
+
+Q Can minors open an account with a parent's permission?
+= If a parent agrees, can someone under 18 sign up?
+= Is a teenager allowed to have an account when their parents consent?
+! negation | Can minors open an account without a parent's permission?
+! swap | Can parents open an account with a minor's permission?
+
+Q How do I rename a column in a PostgreSQL table?
+= What SQL changes the name of a column in Postgres?
+= I gave a Postgres column the wrong name, how do I fix it?
+! object | How do I rename a table in PostgreSQL?
+! opposite | How do I drop a column in a PostgreSQL table?
+
+Q What is the difference between TCP and UDP?
+= How does TCP differ from UDP?
+= TCP versus UDP: what sets them apart?
+! object | What is the difference between TCP and QUIC?
+! scope | What is the difference between TCP and UDP load balancers?
+
+Q Do I need a visa to visit Japan for two weeks?
+= Is a visa required for a 14-day trip to Japan?
+= I am going to Japan for a fortnight, do I have to get a visa?
+! number | Do I need a visa to visit Japan for two years?
+! scope | Do I need a visa to work in Japan for two weeks?
+
+Q How often are backups taken?
+= What is the backup schedule?
+= How frequently do you back up the data?
+! object | How often are backups tested?
+! scope | How long are backups kept?
+
+? What is a good recipe for lentil soup?
+? Who wrote the opera Carmen?
+? How do I tune a guitar by ear?
+? What is the tallest building in the world?
+? Can you suggest a name for a bakery?
+? How do vaccines work?
+? What does a sommelier do?
+? Explain the offside rule in football.
+? How far away is the Moon?
+? What is the plot of Hamlet?
+? How do I remove a coffee stain from a shirt?
+? Write a haiku about rain.
+? Which planets have rings?
+? How do bees make honey?
+? What should I pack for a hiking weekend?
+? What is the difference between a violin and a viola?
+? How do I learn to juggle?
+? Why is the sky blue?
+? What are the rules of chess castling?
+? How do I repot a houseplant?

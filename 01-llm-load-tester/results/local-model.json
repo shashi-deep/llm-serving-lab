@@ -1,0 +1,35 @@
+{
+  "requests": 20,
+  "failed": 0,
+  "errors": [],
+  "seconds": 148.38,
+  "requests_per_second": 0.13,
+  "tokens_per_second": 8.6,
+  "goodput_per_second": 0.0,
+  "met_target_percent": 0.0,
+  "ttft_ms": {
+    "p50": 54427.4,
+    "p95": 95586.1,
+    "p99": 100371.7
+  },
+  "ttft_from_send_ms": {
+    "p50": 54422.1,
+    "p95": 95572.9,
+    "p99": 100366.3
+  },
+  "tpot_ms": {
+    "p50": 222.5,
+    "p95": 321.3,
+    "p99": 338.8
+  },
+  "itl_ms": {
+    "p50": 93.6,
+    "p95": 920.3,
+    "p99": 2619.4
+  },
+  "late_sends_ms": {
+    "p50": 2.4,
+    "p95": 13.3,
+    "p99": 29.6
+  }
+}
